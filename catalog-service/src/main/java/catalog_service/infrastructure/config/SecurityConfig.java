@@ -2,9 +2,7 @@ package catalog_service.infrastructure.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -34,6 +32,8 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // Leitura pública do catálogo
                         .requestMatchers(HttpMethod.GET, "/api/v1/**").permitAll()
+                        // Actuator Health Checks
+                        .requestMatchers("/actuator/health/**").permitAll()
                         // Escrita exige role ADMIN ou EDITOR
                         .requestMatchers(HttpMethod.POST, "/api/v1/**").hasAnyRole("ADMIN", "EDITOR")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/**").hasAnyRole("ADMIN", "EDITOR")
@@ -47,13 +47,8 @@ public class SecurityConfig {
                 .build();
     }
 
-    /**
-     * Extrai roles tanto de uma claim simples ("roles": ["ADMIN", "USER"])
-     * quanto do padrão Keycloak ("realm_access": { "roles": ["ADMIN"] })
-     * Prefixo "ROLE_" esperado pelo Spring Security.
-     */
     @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() { // <-- Tipo concreto em vez de Converter<...>
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(this::extractAuthorities);
         return converter;
@@ -62,19 +57,29 @@ public class SecurityConfig {
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
         Set<String> roles = new HashSet<>();
 
-        // 1. Claim direta "roles": ["ADMIN", "EDITOR"]
+        // 1. Claim "scope" usada pelo auth-user-service (ex: "ADMIN" ou "ADMIN EDITOR")
+        Object scopeClaim = jwt.getClaim("scope");
+        if (scopeClaim instanceof String scopeStr && !scopeStr.isBlank()) {
+            roles.addAll(Arrays.asList(scopeStr.trim().split("\\s+")));
+        } else if (scopeClaim instanceof Collection<?> scopeList) {
+            scopeList.forEach(r -> roles.add(String.valueOf(r)));
+        }
+
+        // 2. Claim direta "roles": ["ADMIN", "EDITOR"]
         List<String> directRoles = jwt.getClaimAsStringList("roles");
         if (directRoles != null) {
             roles.addAll(directRoles);
         }
 
-        // 2. Claim padrão Keycloak "realm_access.roles"
+        // 3. Claim padrão Keycloak "realm_access.roles"
         Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
         if (realmAccess != null && realmAccess.get("roles") instanceof Collection<?> realmRoles) {
             realmRoles.forEach(r -> roles.add(String.valueOf(r)));
         }
 
         return roles.stream()
+                .map(String::trim)
+                .filter(r -> !r.isEmpty())
                 .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role.toUpperCase(Locale.ROOT))
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toUnmodifiableSet());

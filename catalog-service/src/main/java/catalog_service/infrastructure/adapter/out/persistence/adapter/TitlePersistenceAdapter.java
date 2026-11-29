@@ -13,6 +13,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -45,11 +46,13 @@ public class TitlePersistenceAdapter implements TitleRepositoryPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<Title> findActiveById(UUID id) {
         return repository.findByIdAndDeletedAtIsNull(id).map(mapper::toDomain);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResult<Title> findAllActive(MediaType type, MediaStatus status, String genreSlug, String search, PageQuery query) {
         PageRequest pageable = PageRequest.of(query.page(), query.size(), Sort.by(Sort.Direction.DESC, "releaseDate"));
 

@@ -69,4 +69,14 @@ public class OutboxRelayWorker {
 
         outboxRepository.saveAll(pending);
     }
+
+    @Scheduled(cron = "${app.kafka.outbox-cleanup-cron:0 0 3 * * *}")
+    @Transactional
+    public void purgeOldProcessedEvents() {
+        Instant threshold = Instant.now().minus(java.time.Duration.ofDays(7));
+        int deleted = outboxRepository.deleteProcessedBefore(threshold);
+        if (deleted > 0) {
+            log.info("Outbox housekeeping: {} eventos processados antigos removidos.", deleted);
+        }
+    }
 }

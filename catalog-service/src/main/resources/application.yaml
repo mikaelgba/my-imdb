@@ -34,10 +34,34 @@ spring:
       properties:
         enable.idempotence: true
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+
 app:
   kafka:
     outbox-poll-ms: 5000
     topics:
       title-events: catalog.title.events
+    template:
+      observation-enabled: true
   cache:
     title-ttl-minutes: 30
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  tracing:
+    sampling:
+      probability: 1.0
