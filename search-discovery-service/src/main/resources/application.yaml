@@ -1,0 +1,65 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: search-discovery-service
+
+  config:
+    import: optional:file:.env[.properties]
+
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/search_discovery_db}
+    auto-index-creation: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 1500ms
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+
+app:
+  kafka:
+    consumer:
+      group-id: ${KAFKA_GROUP_ID:search-discovery-group}
+    topics:
+      catalog-events: ${KAFKA_TOPIC_CATALOG_EVENTS:catalog.title.events}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      redisCache:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 15s
+        permitted-number-of-calls-in-half-open-state: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}
+    operationsSorter: method
+    tagsSorter: alpha

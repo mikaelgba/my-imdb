@@ -24,6 +24,8 @@ import catalog_service.domain.vo.Genre;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.UUID;
+
 @Configuration
 public class UseCaseConfig {
 
@@ -161,8 +163,8 @@ public class UseCaseConfig {
     // --- Season Use Cases ---
     @Bean
     public AddSeasonUseCase addSeasonUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                             IdGeneratorPort idGen, TransactionalExecutor tx) {
-        return new AddSeasonUseCase(titleRepo, cachePort, idGen) {
+                                             OutboxPort outboxPort, IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new AddSeasonUseCase(titleRepo, cachePort, outboxPort, idGen) {
             @Override
             public Season execute(Command cmd) {
                 return tx.execute(() -> super.execute(cmd));
@@ -172,8 +174,8 @@ public class UseCaseConfig {
 
     @Bean
     public UpdateSeasonUseCase updateSeasonUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                                   TransactionalExecutor tx) {
-        return new UpdateSeasonUseCase(titleRepo, cachePort) {
+                                                   OutboxPort outboxPort, IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new UpdateSeasonUseCase(titleRepo, cachePort, outboxPort, idGen) {
             @Override
             public Season execute(Command cmd) {
                 return tx.execute(() -> super.execute(cmd));
@@ -188,10 +190,10 @@ public class UseCaseConfig {
 
     @Bean
     public DeleteSeasonUseCase deleteSeasonUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                                   TransactionalExecutor tx) {
-        return new DeleteSeasonUseCase(titleRepo, cachePort) {
+                                                   OutboxPort outboxPort, IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new DeleteSeasonUseCase(titleRepo, cachePort, outboxPort, idGen) {
             @Override
-            public void execute(java.util.UUID titleId, java.util.UUID seasonId) {
+            public void execute(UUID titleId, UUID seasonId) {
                 tx.executeVoid(() -> super.execute(titleId, seasonId));
             }
         };
@@ -200,9 +202,9 @@ public class UseCaseConfig {
     // --- Episode Use Cases ---
     @Bean
     public AddEpisodeUseCase addEpisodeUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                               CreditResolver creditResolver, IdGeneratorPort idGen,
-                                               TransactionalExecutor tx) {
-        return new AddEpisodeUseCase(titleRepo, cachePort, creditResolver, idGen) {
+                                               OutboxPort outboxPort, CreditResolver creditResolver,
+                                               IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new AddEpisodeUseCase(titleRepo, cachePort, outboxPort, creditResolver, idGen) {
             @Override
             public Episode execute(Command cmd) {
                 return tx.execute(() -> super.execute(cmd));
@@ -212,8 +214,9 @@ public class UseCaseConfig {
 
     @Bean
     public UpdateEpisodeUseCase updateEpisodeUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                                     CreditResolver creditResolver, TransactionalExecutor tx) {
-        return new UpdateEpisodeUseCase(titleRepo, cachePort, creditResolver) {
+                                                     OutboxPort outboxPort, CreditResolver creditResolver,
+                                                     IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new UpdateEpisodeUseCase(titleRepo, cachePort, outboxPort, creditResolver, idGen) {
             @Override
             public Episode execute(Command cmd) {
                 return tx.execute(() -> super.execute(cmd));
@@ -228,10 +231,10 @@ public class UseCaseConfig {
 
     @Bean
     public DeleteEpisodeUseCase deleteEpisodeUseCase(TitleRepositoryPort titleRepo, TitleCachePort cachePort,
-                                                     TransactionalExecutor tx) {
-        return new DeleteEpisodeUseCase(titleRepo, cachePort) {
+                                                     OutboxPort outboxPort, IdGeneratorPort idGen, TransactionalExecutor tx) {
+        return new DeleteEpisodeUseCase(titleRepo, cachePort, outboxPort, idGen) {
             @Override
-            public void execute(java.util.UUID titleId, java.util.UUID seasonId, java.util.UUID episodeId) {
+            public void execute(UUID titleId, UUID seasonId, UUID episodeId) {
                 tx.executeVoid(() -> super.execute(titleId, seasonId, episodeId));
             }
         };

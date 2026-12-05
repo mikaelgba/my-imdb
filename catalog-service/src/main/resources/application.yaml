@@ -1,22 +1,36 @@
 server:
-  port: 8082
+  port: ${SERVER_PORT:8082}
 
 spring:
   application:
     name: media-catalog-service
-  profiles:
-    active: ${SPRING_PROFILES_ACTIVE:dev} # Padrão dev localmente
 
   threads:
     virtual:
       enabled: true
 
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/media_catalog}
+    username: ${DB_USERNAME:catalog_user}
+    password: ${DB_PASSWORD:catalog_password}
+    hikari:
+      maximum-pool-size: ${DB_MAX_POOL_SIZE:20}
+      minimum-idle: ${DB_MIN_IDLE:5}
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
   jpa:
     open-in-view: false
+    show-sql: ${JPA_SHOW_SQL:true}
     hibernate:
       ddl-auto: validate
     properties:
       hibernate:
+        format_sql: ${JPA_FORMAT_SQL:true}
         jdbc:
           batch_size: 30
         order_inserts: true
@@ -27,6 +41,9 @@ spring:
     locations: classpath:db/migration
 
   kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    template:
+      observation-enabled: true
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -42,13 +59,19 @@ spring:
 
 app:
   kafka:
-    outbox-poll-ms: 5000
+    outbox-poll-ms: ${OUTBOX_POLL_MS:5000}
     topics:
       title-events: catalog.title.events
-    template:
-      observation-enabled: true
   cache:
     title-ttl-minutes: 30
+
+# Swagger ativo por padrão em dev; desativado via .env em prod
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
 
 management:
   endpoint:
@@ -56,12 +79,10 @@ management:
       probes:
         enabled: true
       show-details: when_authorized
-
   endpoints:
     web:
       exposure:
         include: health,info
-
   tracing:
     sampling:
-      probability: 1.0
+      probability: ${TRACING_PROBABILITY:1.0}

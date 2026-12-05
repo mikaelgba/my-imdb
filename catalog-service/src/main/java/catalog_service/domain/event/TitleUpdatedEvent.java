@@ -11,18 +11,15 @@ import java.util.UUID;
 
 public record TitleUpdatedEvent(
         UUID eventId,
-        UUID titleId,
-        String originalTitle,
-        String localizedTitle,
-        MediaType mediaType,
-        MediaStatus status,
-        AgeRating ageRating,
-        Integer durationInMinutes,
-        LocalDate releaseDate,
-        String posterUrl,
-        Set<String> genreSlugs,
+        TitleSnapshotPayload title,
         Instant occurredAt
 ) implements TitleDomainEvent {
+
+    @Override
+    public UUID titleId() {
+        return title.id();
+    }
+
     @Override
     public String eventType() {
         return "TITLE_UPDATED";

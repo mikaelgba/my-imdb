@@ -3,10 +3,7 @@ package catalog_service.domain.model;
 import catalog_service.domain.enums.AgeRating;
 import catalog_service.domain.enums.MediaStatus;
 import catalog_service.domain.enums.MediaType;
-import catalog_service.domain.event.TitleCreatedEvent;
-import catalog_service.domain.event.TitleDeletedEvent;
-import catalog_service.domain.event.TitleDomainEvent;
-import catalog_service.domain.event.TitleUpdatedEvent;
+import catalog_service.domain.event.*;
 import catalog_service.domain.exception.DomainException;
 import catalog_service.domain.exception.ResourceNotFoundException;
 import catalog_service.domain.vo.Credit;
@@ -83,16 +80,7 @@ public class Title {
 
         title.registerEvent(new TitleCreatedEvent(
                 eventIdGenerator.get(),
-                title.id,
-                title.originalTitle,
-                title.localizedTitle,
-                title.type,
-                title.status,
-                title.ageRating,
-                title.effectiveDurationInMinutes(),
-                title.releaseDate,
-                title.posterUrl,
-                title.genreSlugs(),
+                TitleSnapshotPayload.from(title),
                 now
         ));
 
@@ -140,16 +128,7 @@ public class Title {
 
         registerEvent(new TitleUpdatedEvent(
                 eventIdGenerator.get(),
-                this.id,
-                this.originalTitle,
-                this.localizedTitle,
-                this.type,
-                this.status,
-                this.ageRating,
-                this.effectiveDurationInMinutes(),
-                this.releaseDate,
-                this.posterUrl,
-                this.genreSlugs(),
+                TitleSnapshotPayload.from(this),
                 this.updatedAt
         ));
     }
@@ -304,6 +283,13 @@ public class Title {
         episode.update(episodeNumber, title, synopsis, duration, releaseDate, thumbnailUrl, newCredits);
         this.updatedAt = Instant.now();
         return episode;
+    }
+
+    public void removeEpisodeFromSeason(UUID seasonId, UUID episodeId) {
+        ensureActive();
+        Season season = findActiveSeason(seasonId);
+        season.removeEpisode(episodeId);
+        this.updatedAt = Instant.now();
     }
 
     // Getters

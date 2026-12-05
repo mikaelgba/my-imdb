@@ -6,6 +6,7 @@ import catalog_service.domain.enums.MediaStatus;
 import catalog_service.domain.enums.MediaType;
 import catalog_service.domain.event.TitleCreatedEvent;
 import catalog_service.domain.event.TitleDeletedEvent;
+import catalog_service.domain.event.TitleSnapshotPayload;
 import catalog_service.domain.event.TitleUpdatedEvent;
 import catalog_service.domain.exception.DomainException;
 import catalog_service.domain.exception.ResourceNotFoundException;
@@ -67,7 +68,10 @@ class TitleDomainTest {
 
         TitleCreatedEvent createdEvent = (TitleCreatedEvent) events.getFirst();
         assertEquals(movie.getId(), createdEvent.titleId());
-        assertTrue(createdEvent.genreSlugs().containsAll(Set.of("drama", "documentario")));
+        var slugs = createdEvent.title().genres().stream()
+                .map(TitleSnapshotPayload.GenrePayload::slug)
+                .toList();
+        assertTrue(slugs.containsAll(Set.of("drama", "documentario")));
         assertTrue(movie.pullDomainEvents().isEmpty());
     }
 
